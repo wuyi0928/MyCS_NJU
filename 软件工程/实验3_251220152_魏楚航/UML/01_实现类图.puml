@@ -1,0 +1,70 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 16
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam classBackgroundColor #F0FAF8
+skinparam classBorderColor #00867D
+skinparam ArrowColor #52636A
+skinparam nodesep 45
+skinparam ranksep 45
+title 哈记米 v1.0.2 · 实现类图
+class MainWindow {
+  -service_: unique_ptr<LedgerService>
+  -book_id_: qint64
+  -role_: QString
+  +MainWindow(database_path)
+  -signIn(): bool
+  -refreshAll()
+  -showEntryForm(entry, adjustment)
+  -setBudget()
+  -generateSettlement()
+  -request(action, args): QJsonObject
+}
+class LedgerService {
+  -impl_: unique_ptr<Impl>
+  +execute(action, args): QJsonObject
+  +userId(): qint64
+  +userName(): QString
+  +setFailurePoint(point)
+}
+class "LedgerService::Impl" as Impl {
+  +database_: QSqlDatabase
+  +user_: qint64
+  +Execute(action, args): QJsonObject
+  +Authorize(action, args)
+  +BuildEntry(book, args, existing)
+  +Statistics(book, month)
+  +Budgets(book, month)
+}
+class DomainError {
+  +DomainError(message: QString)
+}
+class "金额工具：命名空间函数" as Money <<utility>> {
+  +ParseMoney(text, allow_zero): qint64
+  +FormatMoney(cents): QString
+  +SplitEqually(cents, count): QVector<qint64>
+}
+class "分类目录：命名空间函数" as Catalog <<utility>> {
+  +EntryCategories(): const QStringList&
+}
+MainWindow --|> QMainWindow
+MainWindow "1" *-- "1" LedgerService
+LedgerService "1" *-- "1" Impl
+Impl --> QSqlDatabase
+Impl ..> Money
+Impl ..> Catalog
+MainWindow ..> Money
+MainWindow ..> Catalog
+MainWindow "1" *-- "1..*" TireProgress
+TireProgress --|> QWidget
+class "std::runtime_error" as RuntimeError
+DomainError --|> RuntimeError
+Impl ..> DomainError : 抛出业务错误
+note bottom of Impl
+领域实体通过 SQLite 行与 QJsonObject 保存，
+未逐个声明 User / Entry / Budget C++ 实体类。
+工具框表示函数模块，并非同名 C++ class。
+end note
+@enduml

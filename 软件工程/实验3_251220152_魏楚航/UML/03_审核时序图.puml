@@ -1,0 +1,36 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 16
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam sequenceParticipantBackgroundColor #F0FAF8
+skinparam sequenceParticipantBorderColor #00867D
+title 哈记米 v1.0.2 · 提交与他人审核时序
+autonumber
+actor "记账成员 A" as A
+boundary "MainWindow" as UI
+control "LedgerService / Impl" as S
+database SQLite as DB
+A -> UI : 选择标准分类、金额、分摊成员
+UI -> S : submit(book_id, request_id, args)
+S -> DB : BEGIN IMMEDIATE；校验当前成员与记账权限
+S -> DB : 检查请求与待审配额
+S -> S : 校验分类、金额、分配合计、月份
+S -> S : 均摊余分随机确定一次
+S -> DB : 保存 pending、分摊、日志、成功请求
+S -> DB : COMMIT
+S --> UI : id；超预算时附 warning
+actor "另一管理员 B" as B
+B -> UI : 登录，选中 A 的待审记录
+UI -> S : review(id, version, approve, request_id)
+S -> DB : BEGIN IMMEDIATE；当前角色校验
+S -> DB : 检查版本、pending 与创建人
+alt 本人审核或状态已变
+  S -> DB : ROLLBACK
+  S --> UI : 业务错误，保持原记录
+else 可审核
+  S -> DB : 更新 approved / rejected；日志及请求凭据
+  S -> DB : COMMIT
+  S --> UI : 刷新有效统计与预算占用
+end
+@enduml

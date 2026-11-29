@@ -1,0 +1,32 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam componentBackgroundColor #F0FAF8
+skinparam componentBorderColor #00867D
+skinparam ArrowColor #52636A
+top to bottom direction
+title 哈记米 v1.0.2 · 本地桌面组件图
+package "Qt Widgets 桌面进程" {
+  component "MainWindow\n8 个业务页面与表单" as UI
+  component "LedgerService::execute\n身份 / 账本 / 角色检查" as Gate
+  component "业务动作分发（Impl）\n成员、收支、审核、预算、统计、结算" as Core
+  component "金额与分类函数\n整数分 / 随机余分 / 固定分类" as Rules
+  component "事务与请求协调\nBEGIN IMMEDIATE / UUID / 版本" as Tx
+  component "Qt SQL\n参数绑定 / 约束 / 日志" as SQL
+}
+database "本机 SQLite 文件\n用户、成员、收支、预算\n结算快照、月份锁、请求、日志" as DB
+UI --> Gate : QJsonObject 动作与参数
+Gate --> Core : 当前权限校验
+Core --> Rules
+Core --> Tx : 修改动作
+Tx --> SQL : 业务与成功请求同事务
+Core --> SQL : 只读查询
+SQL --> DB
+note bottom of DB
+同机多账号共享同一数据库；不提供跨设备同步。
+界面不直接操作业务表，失败由事务回滚。
+end note
+@enduml

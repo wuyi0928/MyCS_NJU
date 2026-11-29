@@ -1,0 +1,43 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 16
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam sequenceParticipantBackgroundColor #F0FAF8
+title 哈记米 v1.0.2 · 月度结算事务
+autonumber
+actor 管理员 as A
+boundary MainWindow as UI
+control "LedgerService / Impl" as S
+database SQLite as DB
+A -> UI : 选定账本和月份，确认结算
+UI -> S : settle(book_id, month, request_id)
+S -> DB : BEGIN IMMEDIATE；校验当前管理员
+S -> DB : 查询成功请求与已有有效结算单
+alt 同请求已成功
+  S -> DB : 返回保存结果，结束事务
+  S --> UI : 首次结果
+else 无重复成功结果
+  S -> DB : 检查本月待审与已审核记录
+  alt 存在待审、无已审记录或已有有效单
+    S -> DB : ROLLBACK
+    S --> UI : 提示处理问题
+  else 可以结算
+    S -> S : 读取保存分摊，计算各成员净差额
+    S -> S : 验证全员净差额之和为 0
+    S -> DB : 保存汇总与成员差额快照、月份锁
+    S -> DB : 保存日志与成功请求凭据
+    alt 任一步骤失败
+      S -> DB : ROLLBACK 全部写入
+      S --> UI : 失败；原请求可重试
+    else 全部成功
+      S -> DB : COMMIT
+      S --> UI : 结算单编号
+    end
+  end
+end
+note over S, DB
+快照不因后续调整改变；作废结算单保留历史及原账锁定。
+当前月调整进入当前月；原月重结不把当前月调整搬回去。
+end note
+@enduml

@@ -1,0 +1,27 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam stateBackgroundColor #F0FAF8
+skinparam stateBorderColor #00867D
+title 哈记米 v1.0.2 · 收支主状态图
+[*] --> 待审核 : 提交成功
+待审核 --> 待审核 : 本人修改，版本递增
+待审核 --> 已撤回 : 本人撤回
+待审核 --> 已驳回 : 另一管理员驳回
+待审核 --> 已审核 : 另一管理员通过
+已撤回 --> 待审核 : 本人修改重提
+已驳回 --> 待审核 : 本人修改重提
+已审核 --> 已作废 : 管理员整笔作废\n未结算且无有效关联调整
+note right of 已审核
+已更正与锁定是附加属性，不是主状态。
+已审金额不直接编辑，使用独立调整记录。
+调整也经过同一审核状态流程。
+end note
+note bottom of 已作废
+已结算原账持续锁定；作废结算单不解锁。
+闭合月份阻止新增、编辑及状态变更。
+end note
+@enduml
