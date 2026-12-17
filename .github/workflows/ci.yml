@@ -1,0 +1,35 @@
+name: Hajimi Lab 4
+# 每次推送和拉取请求都验证，也允许手动重新运行。
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      # 仅从实验四目录或独立项目根目录选取源码，避免误测实验三。
+      - name: Locate lab 4
+        run: |
+          for dir in "软件工程/实验4_251220152_魏楚航/project" "实验4_251220152_魏楚航/project" "project" "."; do
+            if [ -f "$dir/CMakeLists.txt" ] && grep -q strictDecimal "$dir/tests/ledger_tests.cpp"; then
+              echo "SRC=$dir" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "Missing lab 4 project or tests" >&2
+          exit 1
+      # SQLite 驱动为运行时依赖。使用全新的临时数据库。
+      - name: Install Qt and SQLite
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ qt6-base-dev libqt6sql6-sqlite
+      - name: Configure CMake
+        run: cmake -S "$SRC" -B "$RUNNER_TEMP/build" -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build application and tests
+        run: cmake --build "$RUNNER_TEMP/build" --parallel 2
+      # 无用例或任一测试失败都应使任务失败。
+      - name: Run all Qt tests
+        run: ctest --test-dir "$RUNNER_TEMP/build" --no-tests=error --output-on-failure -V
